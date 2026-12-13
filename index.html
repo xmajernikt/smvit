@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d2a24">
+<title>Sebum Meter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#F2F4F1; --surface:#FFFFFF; --surface-2:#E9EDE8; --ink:#17201B; --muted:#5D6A62; --line:#D7DDD6;
+  --brand:#1D2A24; --on-brand:#F2F4F1; --accent:#2F7D5B;
+  --dry:#C27A12; --dry-bg:#FBEFD9; --normal:#1F7A4D; --normal-bg:#DDF2E6; --oily:#C2412D; --oily-bg:#FBE3DE;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894;
+  --sans:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --bg:#101512; --surface:#18201B; --surface-2:#212B25; --ink:#E6ECE7; --muted:#96A39A; --line:#2C3830;
+    --brand:#0B100D; --on-brand:#E6ECE7; --accent:#5CC594;
+    --dry:#E6A23C; --dry-bg:#3A2A10; --normal:#5CC594; --normal-bg:#14352A; --oily:#F07A66; --oily-bg:#3D1A14;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);padding-block:0 32px;-webkit-tap-highlight-color:transparent}
+.top{background:var(--brand);color:var(--on-brand);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px 16px}
+.top-row{max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand small{display:block;font:400 11px/1.3 var(--mono);opacity:.7;letter-spacing:.02em}
+.wrap{max-width:720px;margin:0 auto;padding-inline:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font:700 12px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+button{font:700 15px/1 var(--sans);border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:13px 16px;cursor:pointer;min-height:46px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.ghost{background:transparent;border-color:rgba(255,255,255,.35);color:var(--on-brand);padding:10px 14px;min-height:40px}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chip{white-space:nowrap;display:inline-flex;align-items:center;gap:6px;font:500 12px/1 var(--mono);padding:6px 9px;border-radius:999px;background:rgba(255,255,255,.12)}
+.dot{width:8px;height:8px;border-radius:50%;background:#8A968E}
+.chip.on .dot{background:#5CC594}
+.chip.demo .dot{background:#E6A23C}
+.status{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.status-text{font-weight:700;font-size:17px}
+.status-sub{color:var(--muted);font-size:14px}
+.bar{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin-top:12px}
+.bar>i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s linear}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.actions button{flex:1 1 140px}
+.result{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:6px 12px}
+.big{font:800 54px/1 var(--sans);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.big small{font:500 18px var(--mono);letter-spacing:0;color:var(--muted);margin-left:4px}
+.pill{font:700 13px/1 var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:8px 11px;border-radius:8px;justify-self:end}
+.pill.dry{background:var(--dry-bg);color:var(--dry)} .pill.normal{background:var(--normal-bg);color:var(--normal)} .pill.oily{background:var(--oily-bg);color:var(--oily)}
+.meta{color:var(--muted);font:400 13px/1.4 var(--mono);grid-column:1/-1}
+.gauge{position:relative;margin-top:16px;padding-bottom:20px}
+.gauge .track{height:12px;border-radius:999px;background:linear-gradient(90deg,var(--dry-bg) 0 var(--t1),var(--normal-bg) var(--t1) var(--t2),var(--oily-bg) var(--t2) 100%)}
+.gauge .needle{position:absolute;top:-4px;width:4px;height:20px;border-radius:2px;background:var(--ink);transform:translateX(-2px);transition:left .4s}
+.gauge .lbl{position:absolute;top:18px;font:400 11px var(--mono);color:var(--muted)}
+.empty{color:var(--muted);font-size:14px}
+.form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:520px){.form{grid-template-columns:1fr 1fr}.form .f-person{grid-column:1/-1}}
+label{display:grid;gap:5px;font:500 12px var(--mono);color:var(--muted)}
+input,select{font:500 15px var(--sans);color:var(--ink);background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:10px;min-height:44px;width:100%}
+.hint{font-size:13px;color:var(--muted);margin:10px 0 0}
+.chart-wrap{position:relative}
+svg text{font-family:var(--mono)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font:500 12px var(--mono);color:var(--muted);margin-bottom:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--surface);font:500 12px/1.35 var(--mono);padding:7px 9px;border-radius:8px;white-space:nowrap;transform:translate(-50%,-115%);opacity:0;transition:opacity .1s}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td .pill{padding:5px 7px;font-size:11px}
+.tbl{overflow-x:auto}
+@media (max-width:520px){.hide-sm{display:none}}
+.del{background:none;border:0;color:var(--muted);min-height:36px;padding:6px 8px;font-size:18px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.row-actions button{flex:1 1 120px}
+.note{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:10px 14px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;max-width:calc(100% - 32px)}
+.toast.show{opacity:1}
+.src{font:400 10px var(--mono);color:var(--muted);display:block}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="top-row">
+    <div class="brand">Sebum Meter<small>hair &amp; scalp oiliness</small></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="chip" id="conn-chip"><span class="dot"></span><span id="conn-text">Not connected</span></span>
+      <button class="ghost" id="btn-connect" type="button">Connect</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="card" aria-live="polite">
+    <div class="status">
+      <div>
+        <div class="status-text" id="st-title">Connect your device</div>
+        <div class="status-sub" id="st-sub">Turn the meter on, then tap Connect. No device? Try the demo.</div>
+      </div>
+    </div>
+    <div class="bar" id="st-bar" hidden><i id="st-fill"></i></div>
+    <div class="actions" id="st-actions"></div>
+  </section>
+
+  <section class="card">
+    <h2>Latest result</h2>
+    <div id="res-empty" class="empty">No measurement yet.</div>
+    <div id="res" hidden>
+      <div class="result">
+        <div class="big"><span id="res-ug">0</span><small>µg</small></div>
+        <span class="pill" id="res-cat">normal</span>
+        <div class="meta" id="res-meta"></div>
+      </div>
+      <div class="gauge" id="gauge">
+        <div class="track"></div>
+        <div class="needle" id="needle"></div>
+        <span class="lbl" style="left:0">dry</span>
+        <span class="lbl" id="lbl-normal">normal</span>
+        <span class="lbl" style="right:0">oily</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Who and when</h2>
+    <div class="form">
+      <label class="f-person">Person<input id="f-person" list="people" placeholder="e.g. Tomas" autocomplete="off"><datalist id="people"></datalist></label>
+      <label>Days since wash<input id="f-days" type="number" min="0" max="14" step="1" value="1" inputmode="numeric"></label>
+      <label>Spot<select id="f-site"><option>crown</option><option>parting</option><option>temple</option><option>back of head</option><option>forehead</option></select></label>
+    </div>
+    <p class="hint">Saved with every new result, so you can compare days after washing.</p>
+  </section>
+
+  <section class="card">
+    <h2>Oil vs days since wash</h2>
+    <div class="legend" id="legend"></div>
+    <div class="chart-wrap" id="chart-wrap">
+      <svg id="chart" viewBox="0 0 640 260" width="100%" role="img" aria-label="Oil per measurement by days since washing"></svg>
+      <div class="tip" id="tip"></div>
+    </div>
+    <p class="empty" id="chart-empty">Results appear here after the first measurement.</p>
+  </section>
+
+  <section class="card">
+    <h2>History</h2>
+    <div class="tbl">
+      <table>
+        <thead><tr><th>When</th><th>Person</th><th>Days</th><th>Oil</th><th class="hide-sm">Reading</th><th></th><th></th></tr></thead>
+        <tbody id="hist"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="hist-empty">Nothing saved yet.</p>
+    <div class="row-actions">
+      <button type="button" id="btn-export">Download CSV</button>
+      <button type="button" id="btn-copy">Copy CSV</button>
+      <button type="button" id="btn-clear">Clear history</button>
+    </div>
+  </section>
+  <p class="note">Calibration is simulated (model fitted to one measured point). Values in µg are estimates.</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+  // ---------------------------------------------------------------- constants (match the firmware)
+  const NUS = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+  const RX  = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+  const TX  = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+  const CAL_A = 144, CAL_M0 = 1009, DRY_BELOW = 115, OILY_ABOVE = 150, GAUGE_MAX = 1500;
+  const STORE = "sebum-meter-history-v1";
+
+  const $ = id => document.getElementById(id);
+  const pctToUg = p => { let x = (p - 100) / CAL_A; if (x <= 0) return 0; x = Math.min(x, .99); return -CAL_M0 * Math.log(1 - x); };
+  const catOf = p => p < DRY_BELOW ? "dry" : p > OILY_ABOVE ? "oily" : "normal";
+
+  // ---------------------------------------------------------------- storage
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem(STORE) || "[]"); } catch (e) { history = []; }
+  const save = () => { try { localStorage.setItem(STORE, JSON.stringify(history)); } catch (e) {} };
+
+  // ---------------------------------------------------------------- connection
+  let device = null, rxChar = null, demo = false, buf = "";
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let devState = { s: null, dur: 0, startedAt: 0 };
+
+  function setConn(text, cls) {
+    $("conn-text").textContent = text;
+    $("conn-chip").className = "chip" + (cls ? " " + cls : "");
+    $("btn-connect").textContent = (cls === "on" || cls === "demo") ? "Disconnect" : "Connect";
+  }
+
+  async function connect() {
+    if (device || demo) return disconnect();
+    if (!navigator.bluetooth) {
+      toast("This browser can't use Bluetooth. Use Chrome on Android (or Bluefy on iPhone).");
+      renderStatus(); return;
+    }
+    try {
+      setConn("Searching…");
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: "Sebum" }, { services: [NUS] }], optionalServices: [NUS] });
+      device.addEventListener("gattserverdisconnected", onDisconnected);
+      setConn("Connecting…");
+      const server = await device.gatt.connect();
+      const svc = await server.getPrimaryService(NUS);
+      const tx = await svc.getCharacteristic(TX);
+      rxChar = await svc.getCharacteristic(RX);
+      await tx.startNotifications();
+      tx.addEventListener("characteristicvaluechanged", e => onChunk(dec.decode(e.target.value)));
+      setConn(device.name || "Connected", "on");
+      await send("hello");
+      await send("hist");
+    } catch (err) {
+      device = null; rxChar = null;
+      setConn("Not connected");
+      if (err && err.name !== "NotFoundError") toast("Couldn't connect: " + (err.message || err));
+      renderStatus();
+    }
+  }
+
+  function disconnect() {
+    if (demo) { demo = false; clearInterval(demoTimer); devState = { s: null }; setConn("Not connected"); renderStatus(); return; }
+    if (device && device.gatt.connected) device.gatt.disconnect();
+    else onDisconnected();
+  }
+
+  function onDisconnected() {
+    device = null; rxChar = null; devState = { s: null };
+    setConn("Not connected"); renderStatus();
+  }
+
+  async function send(cmd) {
+    if (demo) return demoCommand(cmd);
+    if (!rxChar) return;
+    try {
+      if (rxChar.writeValueWithoutResponse) await rxChar.writeValueWithoutResponse(enc.encode(cmd + "\n"));
+      else await rxChar.writeValue(enc.encode(cmd + "\n"));
+    } catch (e) { toast("Send failed: " + e.message); }
+  }
+
+  function onChunk(text) {
+    buf += text;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line) continue;
+      try { onMessage(JSON.parse(line)); } catch (e) { /* ignore partial or foreign lines */ }
+    }
+    if (buf.length > 500) buf = "";
+  }
+
+  // ---------------------------------------------------------------- messages from the device
+  function onMessage(m) {
+    if (m.t === "state") {
+      devState = { s: m.s, dur: m.dur || 0, startedAt: Date.now() - (m.el || 0) * 1000, msg: m.msg };
+      renderStatus();
+    } else if (m.t === "result") {
+      addResult(m, true);
+    } else if (m.t === "hist") {
+      addResult(m, false);
+    } else if (m.t === "hello") {
+      if (!m.ref) toast("The meter needs a reference: clean paper, then 'Take reference'.");
+    }
+  }
+
+  function addResult(m, live) {
+    const source = demo ? "demo" : "device";
+    if (history.some(h => h.n === m.n && h.source === source)) { if (live) renderResult(history.find(h => h.n === m.n && h.source === source)); return; }
+    const entry = {
+      n: m.n, pct: +m.pct, ug: +m.ug, cat: m.cat || catOf(+m.pct), source,
+      time: live ? new Date().toISOString() : null,
+      person: live ? ($("f-person").value.trim() || "—") : "—",
+      days: live ? (+$("f-days").value || 0) : null,
+      site: live ? $("f-site").value : "",
+    };
+    history.push(entry); save();
+    if (live) { renderResult(entry); toast(`Saved: ${Math.round(entry.ug)} µg, ${entry.cat}`); }
+    renderHistory(); renderChart(); renderPeople();
+  }
+
+  // ---------------------------------------------------------------- status card
+  const STATES = {
+    need_ref:   ["Reference needed", "Put clean paper on the sensor, close the cap.", [["Take reference", "ref", "primary"]]],
+    ref_prompt: ["New reference", "Put clean paper on the sensor, close the cap.", [["Take reference", "ref", "primary"], ["Cancel", "cancel"]]],
+    ready:      ["Ready", "Start a measurement here or with the button on the meter.", [["Start measurement", "meas", "primary"], ["New reference", "ref"]]],
+    sampling:   ["1/3  Press paper on the scalp", "Part the hair, press the paper evenly on the roots.", [["Skip", "skip"], ["Cancel", "cancel"]]],
+    drying:     ["2/3  Drying", "Wait so sweat evaporates. Only the oil should stay.", [["Skip", "skip"], ["Cancel", "cancel"]]],
+    insert:     ["3/3  Measure", "Paper on the sensor, spot under the LED, close the cap.", [["Read paper", "read", "primary"], ["Cancel", "cancel"]]],
+    result:     ["Done", "Result saved. Start the next one when ready.", [["Next measurement", "meas", "primary"]]],
+    error:      ["Check the meter", "", [["Try again", "cancel"]]],
+  };
+
+  function renderStatus() {
+    const connected = !!device || demo;
+    const box = $("st-actions"); box.innerHTML = "";
+    if (!connected || !devState.s) {
+      $("st-title").textContent = connected ? "Connected" : "Connect your device";
+      $("st-sub").textContent = connected ? "Waiting for the meter…" : "Turn the meter on, then tap Connect. No device? Try the demo.";
+      $("st-bar").hidden = true;
+      if (!connected) box.appendChild(mkBtn("Try demo", startDemo));
+      return;
+    }
+    const [title, sub, acts] = STATES[devState.s] || STATES.error;
+    $("st-title").textContent = title;
+    $("st-sub").textContent = devState.s === "error" ? (devState.msg || "See the meter's display.") : sub;
+    $("st-bar").hidden = !devState.dur;
+    acts.forEach(([label, cmd, cls]) => box.appendChild(mkBtn(label, () => send(cmd), cls)));
+    tick();
+  }
+
+  function mkBtn(label, fn, cls) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = label;
+    if (cls) b.className = cls; b.addEventListener("click", fn); return b;
+  }
+
+  function tick() {
+    if (!devState.dur) return;
+    const el = (Date.now() - devState.startedAt) / 1000;
+    const left = Math.max(0, Math.ceil(devState.dur - el));
+    $("st-fill").style.width = Math.min(100, 100 * el / devState.dur) + "%";
+    const base = STATES[devState.s][0];
+    $("st-title").textContent = `${base} · ${left} s`;
+  }
+  setInterval(tick, 250);
+
+  // ---------------------------------------------------------------- result card
+  const t1 = 100 * pctToUg(DRY_BELOW) / GAUGE_MAX, t2 = 100 * pctToUg(OILY_ABOVE) / GAUGE_MAX;
+  $("gauge").style.setProperty("--t1", t1 + "%");
+  $("gauge").style.setProperty("--t2", t2 + "%");
+  $("lbl-normal").style.left = ((t1 + t2) / 2) + "%";
+  $("lbl-normal").style.transform = "translateX(-50%)";
+
+  function renderResult(e) {
+    $("res-empty").hidden = true; $("res").hidden = false;
+    $("res-ug").textContent = e.pct >= 100 + .99 * CAL_A ? ">1500" : Math.round(e.ug);
+    const pill = $("res-cat"); pill.textContent = e.cat; pill.className = "pill " + e.cat;
+    const when = e.time ? new Date(e.time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "from meter memory";
+    $("res-meta").textContent = `${e.pct.toFixed(0)} % light through paper · ${e.person !== "—" ? e.person + " · " : ""}${e.days != null ? "day " + e.days + " · " : ""}${when}`;
+    $("needle").style.left = Math.min(100, 100 * e.ug / GAUGE_MAX) + "%";
+  }
+
+  // ---------------------------------------------------------------- chart: oil vs days since wash
+  const SERIES = ["var(--s1)", "var(--s2)", "var(--s3)"];
+  function renderChart() {
+    const svg = $("chart"), pts = history.filter(h => h.days != null);
+    $("chart-empty").hidden = pts.length > 0; svg.style.display = pts.length ? "" : "none";
+    if (!pts.length) { $("legend").innerHTML = ""; return; }
+    const people = [...new Set(pts.map(p => p.person))];
+    const shown = people.slice(0, 3);
+    const W = Math.max(300, Math.round($("chart-wrap").clientWidth || 640)), H = 250, L = 44, R = 12, T = 26, B = 40;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    const maxDay = Math.max(3, ...pts.map(p => p.days));
+    const maxUg = Math.max(500, Math.ceil(Math.max(...pts.map(p => p.ug)) / 250) * 250);
+    const x = d => L + (W - L - R) * d / maxDay, y = u => T + (H - T - B) * (1 - u / maxUg);
+    let s = "";
+    for (let u = 0; u <= maxUg; u += 250) {
+      s += `<line x1="${L}" x2="${W - R}" y1="${y(u)}" y2="${y(u)}" stroke="var(--line)" stroke-width="1"/>`;
+      s += `<text x="${L - 8}" y="${y(u) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${u}</text>`;
+    }
+    for (let d = 0; d <= maxDay; d++) s += `<text x="${x(d)}" y="${H - B + 18}" text-anchor="middle" font-size="11" fill="var(--muted)">${d}</text>`;
+    s += `<text x="${(L + W - R) / 2}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--muted)">days since washing</text>`;
+    s += `<text x="${L - 8}" y="12" text-anchor="end" font-size="11" fill="var(--muted)">µg</text>`;
+    // mean per day per person (line), then points
+    shown.forEach((p, k) => {
+      const byDay = {};
+      pts.filter(q => q.person === p).forEach(q => (byDay[q.days] = byDay[q.days] || []).push(q.ug));
+      const days = Object.keys(byDay).map(Number).sort((a, b) => a - b);
+      if (days.length > 1) {
+        const d = days.map((dd, i) => `${i ? "L" : "M"}${x(dd)},${y(byDay[dd].reduce((a, b) => a + b, 0) / byDay[dd].length)}`).join(" ");
+        s += `<path d="${d}" fill="none" stroke="${SERIES[k]}" stroke-width="2" stroke-linejoin="round"/>`;
+      }
+    });
+    shown.forEach((p, k) => pts.filter(q => q.person === p).forEach(q => {
+      const jitter = ((q.n * 37) % 11 - 5) * 1.6;
+      s += `<circle class="pt" cx="${x(q.days) + jitter}" cy="${y(q.ug)}" r="5" fill="${SERIES[k]}" stroke="var(--surface)" stroke-width="2"
+             data-tip="${esc(p)} · day ${q.days} · ${Math.round(q.ug)} µg (${q.pct.toFixed(0)} %)"/>`;
+    }));
+    svg.innerHTML = s;
+    $("legend").innerHTML = shown.length > 1 ? shown.map((p, k) => `<span><i style="background:${SERIES[k]}"></i>${esc(p)}</span>`).join("")
+      + (people.length > 3 ? `<span>+${people.length - 3} more in the table</span>` : "") : "";
+  }
+  let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(renderChart, 150); });
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  $("chart").addEventListener("pointermove", e => {
+    const t = e.target, tip = $("tip");
+    if (t.classList && t.classList.contains("pt")) {
+      const r = $("chart-wrap").getBoundingClientRect(), c = t.getBoundingClientRect();
+      tip.textContent = t.dataset.tip; tip.style.left = (c.left + c.width / 2 - r.left) + "px";
+      tip.style.top = (c.top - r.top) + "px"; tip.style.opacity = 1;
+    } else tip.style.opacity = 0;
+  });
+  $("chart").addEventListener("pointerleave", () => $("tip").style.opacity = 0);
+
+  // ---------------------------------------------------------------- history table
+  function renderHistory() {
+    const rows = [...history].reverse();
+    $("hist-empty").hidden = rows.length > 0;
+    $("hist").innerHTML = rows.map(h => `<tr>
+      <td class="num">${h.time ? new Date(h.time).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "#" + h.n}
+        <span class="src">${h.source === "demo" ? "demo" : "meter #" + h.n}</span></td>
+      <td>${esc(h.person)}</td><td class="num">${h.days ?? "—"}</td>
+      <td class="num">${Math.round(h.ug)} µg</td><td class="num hide-sm">${h.pct.toFixed(0)} %</td>
+      <td><span class="pill ${h.cat}">${h.cat}</span></td>
+      <td><button class="del" type="button" aria-label="Delete" data-i="${history.indexOf(h)}">×</button></td></tr>`).join("");
+  }
+  $("hist").addEventListener("click", e => {
+    const i = e.target.dataset && e.target.dataset.i;
+    if (i == null) return;
+    history.splice(+i, 1); save(); renderHistory(); renderChart();
+  });
+
+  function renderPeople() {
+    $("people").innerHTML = [...new Set(history.map(h => h.person).filter(p => p && p !== "—"))].map(p => `<option value="${esc(p)}">`).join("");
+  }
+
+  function csv() {
+    const head = "time,person,days_since_wash,spot,reading_pct,oil_ug,category,meter_no,source";
+    return [head, ...history.map(h => [h.time || "", `"${String(h.person).replace(/"/g, '""')}"`, h.days ?? "", h.site || "",
+      h.pct.toFixed(1), Math.round(h.ug), h.cat, h.n, h.source].join(","))].join("\n");
+  }
+  $("btn-export").addEventListener("click", () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv()], { type: "text/csv" }));
+    a.download = "sebum-measurements.csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $("btn-copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(csv()); toast("CSV copied"); } catch (e) { toast("Copy isn't allowed here, use Download"); }
+  });
+  let clearArmed = false;
+  $("btn-clear").addEventListener("click", e => {
+    if (!clearArmed) { clearArmed = true; e.target.textContent = "Tap again to clear"; setTimeout(() => { clearArmed = false; e.target.textContent = "Clear history"; }, 3000); return; }
+    history = []; save(); renderHistory(); renderChart(); renderPeople();
+    $("res").hidden = true; $("res-empty").hidden = false; e.target.textContent = "Clear history"; clearArmed = false;
+  });
+
+  // ---------------------------------------------------------------- demo mode (simulated meter)
+  let demoTimer = null, demoN = 1000;
+  function startDemo() {
+    demo = true; setConn("Demo meter", "demo");
+    demoState("ready");
+    toast("Demo: simulated meter, results are marked 'demo'");
+  }
+  function demoState(s, dur = 0) {
+    onMessage({ t: "state", s, dur, el: 0 });
+    clearInterval(demoTimer);
+    if (dur) demoTimer = setTimeout(() => demoState(s === "sampling" ? "drying" : "insert", s === "sampling" ? 8 : 0), dur * 1000);
+  }
+  function demoCommand(cmd) {
+    const s = devState.s;
+    if (cmd === "meas" && (s === "ready" || s === "result")) demoState("sampling", 6);
+    else if (cmd === "skip" && s === "sampling") demoState("drying", 8);
+    else if (cmd === "skip" && s === "drying") demoState("insert");
+    else if (cmd === "cancel") demoState("ready");
+    else if (cmd === "ref") demoState("ready");
+    else if (cmd === "read" && s === "insert") {
+      const days = +$("f-days").value || 0;
+      const pct = Math.max(98, 104 + days * 16 + (Math.random() - .5) * 12);
+      const ug = pctToUg(pct);
+      demoState("result");
+      onMessage({ t: "result", n: ++demoN, pct: +pct.toFixed(1), ug: Math.round(ug), cat: catOf(pct) });
+    }
+  }
+
+  // ---------------------------------------------------------------- misc
+  let toastT;
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 3200); }
+
+  $("btn-connect").addEventListener("click", connect);
+  try { $("f-person").value = localStorage.getItem("sebum-person") || ""; } catch (e) {}
+  $("f-person").addEventListener("change", e => { try { localStorage.setItem("sebum-person", e.target.value); } catch (x) {} });
+
+  renderStatus(); renderHistory(); renderChart(); renderPeople();
+  const last = history[history.length - 1]; if (last) renderResult(last);
+})();
+</script>
+</body>
+</html>
